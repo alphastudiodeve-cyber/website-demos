@@ -1,0 +1,39 @@
+name: Publish demos
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    environment:
+      name: github-pages
+      url: ${{ steps.release.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Collect published static files
+        run: |
+          set -eu
+          mkdir -p public/cremvella
+          for file in app.js bean.webp body-license.txt body.woff bold-license.txt bold.woff cup.webp foam.webp index.html italic-license.txt italic.woff render.js scene.js small.webp soft-worker.js style.css; do
+            curl -fsS --retry 3 "https://cremvella.vercel.app/$file" -o "public/cremvella/$file"
+            test -s "public/cremvella/$file"
+          done
+          grep -qi CREMVELLA public/cremvella/index.html
+          if test -f collect.py; then python collect.py; fi
+          python - <<'PY'
+          from pathlib import Path
+          root = Path('public')
+          links = ''.join(f'<a href="{p.name}/">{p.name.upper().replace("-"," ")} ↗</a>' for p in sorted(root.iterdir()) if (p/'index.html').exists())
+          (root/'index.html').write_text('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Alpha Studio | Demos</title><style>body{background:#101113;color:#ddd;font:16px system-ui;margin:12vw}a{display:block;border-top:1px solid #555;color:white;text-decoration:none;padding:24px 0;font-size:clamp(22px,5vw,64px)}a:hover{color:#ebc784}</style><p>ALPHA STUDIO &nbsp; / &nbsp; SELECTED WEBSITES</p>'+links)
+          PY
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+      - id: release
+        uses: actions/deploy-pages@v4
