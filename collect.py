@@ -16,6 +16,7 @@ for slug in ['vyntform','westmere-elevens','orvequin']:
                     if name!='index.html' and 'text/html' in r.headers.get('Content-Type',''): raise ValueError('HTML fallback')
                 break
             except Exception as e:
+                if getattr(e,'code',0)==404: return set()
                 if attempt==2:
                     print('Missing',slug,name,str(e),flush=True)
                     return set()
@@ -30,19 +31,27 @@ for slug in ['vyntform','westmere-elevens','orvequin']:
             print(slug,'HTML',len(s),re.findall('<title[^>]*>(.*?)</title>',s,re.I),flush=True)
             if slug.split('-')[0] not in s.lower(): return set()
         paths=set()
+        if name=='index.html':
+            print('Refs',slug,re.findall(r'''(?:src|href)=["']?([^"' >]+)''',s)[:60],flush=True)
+        if slug=='westmere-elevens' and name=='app.js':
+            paths.add('plan.webp')
+            for i in range(11):
+                paths.update(f'{pre}{i}.webp' for pre in ['p','l','previews/','light/'])
+                paths.update(f'rooms/{i}-{j}.webp' for j in range(12))
         for ref in re.findall(r'''(?:["'\x60(=\s])([./\w@-]+\.(?:webp|png|jpe?g|avif|svg|ico|gif|woff2?|ttf|otf|css|m?js|mp[34]|webm|ogg|wav|json|glb|bin|hdr|wasm|ktx2))(?=[?#"'\x60)\s,])''',s,re.I):
             ref=ref.removeprefix('/website-demos/'+slug+'/')
             p=urllib.parse.urljoin('/'+name,ref).lstrip('/')
             if '..' not in p and not p.startswith(('_next/','cdn-cgi/','__')): paths.add(p)
         for line in s.splitlines():
+            if name!='three.js' and re.search(r'padStart|Array.from|\.src\s*=|new Image|\.webp|\.js[?"]|\.css[?"]',line): print('Asset',slug,name,line.strip()[:330])
             if re.search(r'\.(webp|jpg|png|avif|mp4)',line) and ('padStart' in line or '$'+'{' in line or '+' in line): print('Pattern',slug,line.strip()[:220])
         s=re.sub(r'''(["'\x60(])/(?!/|website-demos/)''',lambda m:m[1]+'/website-demos/'+slug+'/',s)
         dest.write_text(s)
         return paths
-    with concurrent.futures.ThreadPoolExecutor(6) as pool:
+    with concurrent.futures.ThreadPoolExecutor(12) as pool:
         while todo and len(seen)<400:
             seen.update(todo)
             todo=set().union(*pool.map(fetch,sorted(todo)))-seen
-    print('Collected',slug,len(list(root.rglob('*'))),sorted(seen),flush=True)
+    print('Collected',slug,len(list(root.rglob('*'))),sorted(str(p.relative_to(root)) for p in root.rglob('*')),flush=True)
     if not (root/'index.html').exists(): print('::warning::No public HTML for '+slug)
 if len(list(Path('public').glob('*/index.html')))<2: raise SystemExit('No additional sites retrieved')
