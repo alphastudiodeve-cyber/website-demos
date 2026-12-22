@@ -32,6 +32,9 @@ for slug in ['vyntform','westmere-elevens','orvequin']:
             if slug.split('-')[0] not in s.lower(): return set()
         s=re.sub(r'<script>\(function\(\)\{function c\(\)\{var b=a.contentDocument.*?</script>', '', s, flags=re.S)
         paths=set()
+        if name=='collection/shop.js':
+            ids=set(re.findall(r"\[\s*(\d+)\s*,\s*'",s))
+            paths.update(f'collection/images/{i}.webp' for i in ids)
         if name=='index.html' and slug=='orvequin': paths.add('collection/index.html')
         if name=='index.html' and slug=='vyntform': paths.update(f'e{i}.webp' for i in range(8))
         if name.endswith('.html'):
@@ -53,6 +56,8 @@ for slug in ['vyntform','westmere-elevens','orvequin']:
         while todo and len(seen)<400:
             seen.update(todo)
             todo=set().union(*pool.map(fetch,sorted(todo)))-seen
+    if slug=='orvequin' and len(list((root/'collection/images').glob('*.webp')))<20:
+        raise SystemExit('Watch photo set incomplete')
     print('Collected',slug,len(list(root.rglob('*'))),sorted(str(p.relative_to(root)) for p in root.rglob('*')) if slug!='westmere-elevens' else '',flush=True)
     if not (root/'index.html').exists(): raise SystemExit('No public HTML for '+slug)
     print('::notice::'+slug+' '+str(len([p for p in root.rglob('*') if p.is_file()]))+' files. '+str(sorted(p.name for p in root.rglob('*') if p.is_file() and slug!='westmere-elevens')))
