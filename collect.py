@@ -46,9 +46,7 @@ for slug in ['vyntform','westmere-elevens','orvequin']:
             ref=ref.removeprefix('/website-demos/'+slug+'/')
             p=urllib.parse.urljoin('/'+name,ref).lstrip('/')
             if '..' not in p and not p.startswith(('_next/','cdn-cgi/','__')): paths.add(p)
-        if 'collection/' in name:
-            for line in s.splitlines():
-                if '.webp' in line and ('+' in line or '(r'''(["'\x60(])/(?!/|website-demos/)''',lambda m:m[1]+'/website-demos/'+slug+'/',s)
+        s=re.sub(r'''(["'\x60(])/(?!/|website-demos/)''',lambda m:m[1]+'/website-demos/'+slug+'/',s)
         dest.write_text(s)
         return paths
     with concurrent.futures.ThreadPoolExecutor(12) as pool:
@@ -58,14 +56,4 @@ for slug in ['vyntform','westmere-elevens','orvequin']:
     print('Collected',slug,len(list(root.rglob('*'))),sorted(str(p.relative_to(root)) for p in root.rglob('*')) if slug!='westmere-elevens' else '',flush=True)
     if not (root/'index.html').exists(): raise SystemExit('No public HTML for '+slug)
     print('::notice::'+slug+' '+str(len([p for p in root.rglob('*') if p.is_file()]))+' files. '+str(sorted(p.name for p in root.rglob('*') if p.is_file() and slug!='westmere-elevens')))
-if len(list(Path('public').glob('*/index.html')))<2: raise SystemExit('No additional sites retrieved')+'{' in line): print('Pattern',slug,line[:160])
-        s=re.sub(r'''(["'\x60(])/(?!/|website-demos/)''',lambda m:m[1]+'/website-demos/'+slug+'/',s)
-        dest.write_text(s)
-        return paths
-    with concurrent.futures.ThreadPoolExecutor(12) as pool:
-        while todo and len(seen)<400:
-            seen.update(todo)
-            todo=set().union(*pool.map(fetch,sorted(todo)))-seen
-    print('Collected',slug,len(list(root.rglob('*'))),sorted(str(p.relative_to(root)) for p in root.rglob('*')) if slug!='westmere-elevens' else '',flush=True)
-    if not (root/'index.html').exists(): print('::warning::No public HTML for '+slug)
 if len(list(Path('public').glob('*/index.html')))<2: raise SystemExit('No additional sites retrieved')
